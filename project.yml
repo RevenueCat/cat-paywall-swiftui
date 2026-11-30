@@ -19,7 +19,7 @@ packages:
     path: CatArticlesKit
   RevenueCat:
     url: https://github.com/RevenueCat/purchases-ios.git
-    from: "5.103.0"
+    from: "5.105.0"
 
 targets:
   CatArticles:

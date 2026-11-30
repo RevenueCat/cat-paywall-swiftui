@@ -16,8 +16,8 @@ let package = Package(
         ),
     ],
     dependencies: [
-        .package(url: "https://github.com/RevenueCat/purchases-ios.git", from: "5.103.0"),
-        .package(url: "https://github.com/onevcat/Kingfisher.git", from: "8.16.0"),
+        .package(url: "https://github.com/RevenueCat/purchases-ios.git", from: "5.105.0"),
+        .package(url: "https://github.com/onevcat/Kingfisher.git", from: "8.17.0"),
     ],
     targets: [
         // MARK: Core
