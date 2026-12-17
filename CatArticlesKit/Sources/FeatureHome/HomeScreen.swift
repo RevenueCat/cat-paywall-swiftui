@@ -89,18 +89,20 @@ public struct HomeScreen: View {
             isEntitled: entitlement.isPremium,
             todayReadCount: readingTracker.todayReadCount
         ) {
-        case .open: router.push(.article(article))
-        case .premiumPaywall: premiumArticle = article
-        case .dailyLimitPaywall: router.push(.paywalls)
+        case .premiumPaywall:
+            // Stays off Checkpoints: Flows served at a checkpoint do not show the premium paywall's exit offer.
+            premiumArticle = article
+        case .checkpoint(let dailyLimitReached):
+            let router = router
+            CatCheckpoints.articleOpened(dailyLimitReached: dailyLimitReached) {
+                // A double tap or a tap that left Home passes too; open only from Home, the stack root.
+                guard router.path.isEmpty else { return }
+                router.push(.article(article))
+            }
         }
     }
 
-    /// Bookmarking is a premium feature.
     private func toggleBookmark(_ article: Article) {
-        if entitlement.isPremium {
-            bookmarks.toggle(article.title)
-        } else {
-            router.push(.paywalls)
-        }
+        CatCheckpoints.bookmarkTapped(article.title, in: bookmarks)
     }
 }

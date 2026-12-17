@@ -3,6 +3,7 @@ import Model
 import DataLayer
 import DesignSystem
 import AppNavigation
+import FeaturePaywalls
 import RevenueCat
 
 @MainActor
@@ -88,11 +89,7 @@ public struct ArticleScreen: View {
     }
 
     private func toggleBookmark() {
-        if entitlement.isPremium {
-            bookmarks.toggle(article.title)
-        } else {
-            router.push(.paywalls)
-        }
+        CatCheckpoints.bookmarkTapped(article.title, in: bookmarks)
     }
 }
 

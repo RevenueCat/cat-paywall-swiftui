@@ -16,7 +16,7 @@ let package = Package(
         ),
     ],
     dependencies: [
-        .package(url: "https://github.com/RevenueCat/purchases-ios.git", from: "5.105.0"),
+        .package(url: "https://github.com/RevenueCat/purchases-ios.git", from: "5.110.0"),
         .package(url: "https://github.com/onevcat/Kingfisher.git", from: "8.17.0"),
     ],
     targets: [
@@ -50,7 +50,7 @@ let package = Package(
         .target(
             name: "FeatureArticle",
             dependencies: [
-                "Model", "DataLayer", "DesignSystem", "AppNavigation",
+                "Model", "DataLayer", "DesignSystem", "AppNavigation", "FeaturePaywalls",
                 .product(name: "RevenueCat", package: "purchases-ios"),
             ]
         ),
