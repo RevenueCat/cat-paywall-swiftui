@@ -109,8 +109,8 @@ See [Displaying Paywalls](https://www.revenuecat.com/docs/tools/paywalls/display
 
 [Targeting by Checkpoint](https://www.revenuecat.com/docs/tools/targeting/checkpoints) lets the RevenueCat dashboard decide what a reader sees at a named moment in the app. The sample registers two checkpoints in [`CatCheckpoints`](CatArticlesKit/Sources/FeaturePaywalls/CatCheckpoints.swift):
 
-- `article_opened`: a tap on an article in the home grid, except a premium article the reader cannot open yet. It sends the boolean custom variable `daily_limit_reached`, which is `true` once today's read count reaches the free quota of 3. When the checkpoint passes, the article opens.
-- `bookmark_tapped`: a tap on a bookmark toggle, on a home card or on the article screen. When the checkpoint passes, the bookmark toggles only if `premium` is active in the result's `CustomerInfo`, so bookmarks stay a premium feature even if the dashboard serves a paywall the reader can close, or nothing at all.
+- `article_opened`: a tap on an article in the home grid, except a premium article the reader cannot open yet. It sends the boolean custom variable `daily_limit_reached`, which is `true` once today's read count reaches the free quota of 3. When the checkpoint passes, the article opens if Home is still showing.
+- `bookmark_tapped`: a tap on a bookmark toggle, on a home card or on the article screen. When the checkpoint passes, the bookmark is set to the state the reader tapped for, only if `premium` is active in the result's `CustomerInfo`, so bookmarks stay a premium feature even if the dashboard serves a paywall the reader can close, or nothing at all.
 
 The quota threshold stays in the app because rules can compare a number variable only for equality. The dashboard decides what to show once the limit is reached.
 

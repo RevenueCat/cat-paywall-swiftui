@@ -19,8 +19,8 @@ Readers with `premium` pass straight through both.
 
 | Checkpoint | When the app calls it | Custom variables | What runs when the reader passes |
 | ---------- | --------------------- | ---------------- | -------------------------------- |
-| `article_opened` | Every article tap on Home, except a premium-only article the reader can't open yet. That one keeps the chapter 5 paywall, because Flows served at a Checkpoint never show exit offers. Called for subscribers too. | `daily_limit_reached`: `true` when today's read count is 3 or more | The article opens. |
-| `bookmark_tapped` | Every bookmark tap, on a Home card and on the article screen. Called for every reader. | None | The bookmark toggles, but only if `premium` is active in the result's `CustomerInfo`. Bookmarks stay a premium feature even if a rule serves a soft paywall or no rule matches. |
+| `article_opened` | Every article tap on Home, except a premium-only article the reader can't open yet. That one keeps the chapter 5 paywall, because Flows served at a Checkpoint never show exit offers. Called for subscribers too. | `daily_limit_reached`: `true` when today's read count is 3 or more | The article opens, if Home is still the current screen. |
+| `bookmark_tapped` | Every bookmark tap, on a Home card and on the article screen. Called for every reader. | None | The bookmark is set to the state the reader tapped for, but only if `premium` is active in the result's `CustomerInfo`. Bookmarks stay a premium feature even if a rule serves a soft paywall or no rule matches. |
 
 The quota threshold of 3 stays in the app. Rules can compare a number variable only with "is" and "is not", so the app sends a boolean and the dashboard decides what to serve.
 
@@ -94,7 +94,7 @@ If the SDK has never fetched the rules, for example on a first launch with no ne
 ## Where this lives in the code
 
 - `CatArticlesKit/Sources/DataLayer/Constants.swift`: `CatConstants.articleOpenedCheckpoint = "article_opened"`, `CatConstants.bookmarkTappedCheckpoint = "bookmark_tapped"`, `CatConstants.dailyLimitReachedVariable = "daily_limit_reached"`, and the threshold `CatConstants.freeArticlesPerDay = 3`.
-- `CatArticlesKit/Sources/FeaturePaywalls/CatCheckpoints.swift`: `CatCheckpoints.articleOpened(dailyLimitReached:onPassed:)` and `CatCheckpoints.bookmarkTapped(_:in:)` call `Purchases.shared.checkpoint(_:customVariables:)`. `bookmarkTapped` toggles the bookmark only when `result.hasEntitlement("premium")` is true. The beta API is opted in with `@_spi(Experimental) import RevenueCatUI`.
+- `CatArticlesKit/Sources/FeaturePaywalls/CatCheckpoints.swift`: `CatCheckpoints.articleOpened(dailyLimitReached:onPassed:)` calls `Purchases.shared.checkpoint(_:customVariables:)` with `daily_limit_reached`; `CatCheckpoints.bookmarkTapped(_:in:)` calls `Purchases.shared.checkpoint(_:)`. It toggles the bookmark only when `result.hasEntitlement("premium")` is true and the bookmark still has the state the reader tapped. `open(_:)` in `HomeScreen.swift` pushes the article only while Home is the stack root. The beta API is opted in with `@_spi(Experimental) import RevenueCatUI`.
 - `CatArticlesKit/Sources/DataLayer/ArticleAccess.swift`: `ArticleAccess.evaluate(article:isEntitled:todayReadCount:)` returns `.premiumPaywall` or `.checkpoint(dailyLimitReached:)`, built from `requiresPremiumPaywall(article:isEntitled:)` and `isDailyLimitReached(todayReadCount:)`.
 - Call sites: `open(_:)` and `toggleBookmark(_:)` in `CatArticlesKit/Sources/FeatureHome/HomeScreen.swift`, and `toggleBookmark()` in `CatArticlesKit/Sources/FeatureArticle/ArticleScreen.swift`.
 - Flows use the default presentation, a sheet. The app passes no custom paywall or error presenter.
