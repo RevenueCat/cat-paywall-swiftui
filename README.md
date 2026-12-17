@@ -82,15 +82,15 @@ This sample pairs with RevenueCat's iOS codelabs. Follow them to set up the dash
 
    The unit tests live in the `CatArticlesKit` package: `cd CatArticlesKit && xcodebuild test -scheme CatArticlesKit -destination 'platform=iOS Simulator,name=iPhone 17'`.
 
-> The article feed loads from a public gist, so the app runs without an API key; you'll just see "Free" status and no offering until a real key + a dashboard offering/paywall are configured. For the SDK details, see the [iOS Purchases & Paywalls codelab](https://revenuecat.github.io/codelabs/ios.html#0).
+> The article feed loads from a public gist, so the app launches without an API key. Opening an article from Home and toggling a bookmark go through checkpoints, though, which need a real API key and one successful configuration fetch. Without them the SDK shows an error alert and nothing opens, also on a first launch while offline. A locked premium article shows the premium paywall instead, which needs the key and an offering too. For the SDK details, see the [iOS Purchases & Paywalls codelab](https://revenuecat.github.io/codelabs/ios.html#0).
 
 ## 💎 Premium-only Articles
 
 Some articles are reserved for subscribers. The flag comes from the article feed itself: the pinned gist revision marks three articles with `"premium": true`, and every other article omits the key, which decodes as `false` (see [`Article`](CatArticlesKit/Sources/Model/Article.swift)).
 
-Tapping a premium article without the `premium` entitlement shows the premium paywall, whatever the day's read count ([`ArticleAccess.requiresPremiumPaywall`](CatArticlesKit/Sources/DataLayer/ArticleAccess.swift)). Every other tap on the home grid goes through the `article_opened` checkpoint (see [Targeting by Checkpoint](#-targeting-by-checkpoint)), so the dashboard decides what happens once the daily quota of 3 free articles is spent.
+Tapping a premium article without the `premium` entitlement shows the premium paywall, whatever the day's read count ([`ArticleAccess`](CatArticlesKit/Sources/DataLayer/ArticleAccess.swift)). Every other tap on the home grid goes through the `article_opened` checkpoint (see [Targeting by Checkpoint](#-targeting-by-checkpoint)), so the dashboard decides what happens once the daily quota of 3 free articles is spent.
 
-Bookmarks apply only the premium check, so a lapsed subscriber tapping a bookmarked premium article gets the premium paywall, while bookmarks stay free of quota gating as before. Premium articles show a **Premium** pill, with a lock while the user is not subscribed.
+The Bookmarks screen applies only the premium check, so a lapsed subscriber tapping a bookmarked premium article gets the premium paywall, while bookmarks stay free of quota gating as before. Premium articles show a **Premium** pill, with a lock while the user is not subscribed.
 
 The premium paywall is the reusable `premiumPaywall(for:onUnlock:)` modifier in [`FeaturePaywalls`](CatArticlesKit/Sources/FeaturePaywalls/PremiumPaywall.swift), used by both Home and Bookmarks. It fetches the current offering through `PaywallsRepository` and presents it with RevenueCatUI's `presentPaywall(offering:)`. When a purchase or restore activates `premium`, the tapped article opens once the paywall is dismissed; closing it without buying keeps the user where they were. The access rules and the feed decoding are unit tested in `CatArticlesKit/Tests`, and CI runs those tests on an iOS Simulator.
 
@@ -116,7 +116,7 @@ The quota threshold stays in the app because rules can compare a number variable
 
 Premium articles do not use a checkpoint: Flows served at a checkpoint do not show exit offers, so they keep the premium paywall and its exit offer described above.
 
-With no rules configured, both checkpoints pass right away: free articles open past the quota at the tap (the article screen still shows its daily limit promo sheet), and bookmark taps do nothing for free readers.
+Once the SDK has fetched its configuration, a checkpoint without rules passes right away: free articles open past the quota at the tap (the article screen still shows its daily limit promo sheet), and bookmark taps do nothing for free readers.
 
 The checkpoint API needs `purchases-ios` 5.110.0 or later and is experimental (`@_spi(Experimental) import RevenueCatUI`), and your project must be enrolled in the Targeting by Checkpoint beta. For the dashboard steps (the `daily_limit_reached` variable, a hard paywall Flow, and one rule per checkpoint), follow the [setup guide](docs/setup-guide/README.md).
 
@@ -128,9 +128,9 @@ All code lives in a local Swift package, `CatArticlesKit`, with a thin app targe
 <img src="arts/architecture.png" alt="Module dependency graph" />
 </p>
 
-Arrows point from a module to its dependencies. `Feature*` modules pull in **RevenueCatUI** for the Paywalls and Account screens (Home, Article and Bookmarks reach it through `FeaturePaywalls`, which owns the premium paywall and the checkpoint calls), while the core **RevenueCat** SDK stays isolated in `DataLayer`.
+Arrows point from a module to its dependencies. `Feature*` modules pull in **RevenueCatUI** for the Paywalls and Account screens; Home, Article and Bookmarks reach it through `FeaturePaywalls`, which owns the premium paywall and the checkpoint calls.
 
-State flows down via `@Observable` stores injected through the SwiftUI environment; events flow up to the view models, the same **unidirectional data flow** as the Compose/KMP samples. Apart from the checkpoint calls in `FeaturePaywalls`, all RevenueCat calls are isolated in `DataLayer` behind a `PaywallsRepository` protocol.
+State flows down via `@Observable` stores injected through the SwiftUI environment; events flow up to the view models, the same **unidirectional data flow** as the Compose/KMP samples. `EntitlementStore` and the `PaywallsRepository` protocol in `DataLayer` wrap the customer info, offering, purchase and login calls, while RevenueCatUI views and the checkpoint calls live in the feature modules.
 
 ## 🤝 Contribution
 

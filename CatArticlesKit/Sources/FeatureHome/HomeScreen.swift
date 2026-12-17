@@ -84,21 +84,25 @@ public struct HomeScreen: View {
     }
 
     private func open(_ article: Article) {
-        // Premium-only articles keep `premiumPaywall` and its exit offer: Flows served at a checkpoint have none.
-        if ArticleAccess.requiresPremiumPaywall(article: article, isEntitled: entitlement.isPremium) {
-            premiumArticle = article
-            return
-        }
-        let router = router
-        CatCheckpoints.articleOpened(
-            dailyLimitReached: ArticleAccess.isDailyLimitReached(todayReadCount: readingTracker.todayReadCount)
+        switch ArticleAccess.evaluate(
+            article: article,
+            isEntitled: entitlement.isPremium,
+            todayReadCount: readingTracker.todayReadCount
         ) {
-            router.push(.article(article))
+        case .premiumPaywall:
+            // Stays off Checkpoints: Flows served at a checkpoint do not show the premium paywall's exit offer.
+            premiumArticle = article
+        case .checkpoint(let dailyLimitReached):
+            let router = router
+            CatCheckpoints.articleOpened(dailyLimitReached: dailyLimitReached) {
+                // A double tap or a tap that left Home passes too; open only from Home, the stack root.
+                guard router.path.isEmpty else { return }
+                router.push(.article(article))
+            }
         }
     }
 
     private func toggleBookmark(_ article: Article) {
-        let bookmarks = bookmarks
-        CatCheckpoints.bookmarkTapped { bookmarks.toggle(article.title) }
+        CatCheckpoints.bookmarkTapped(article.title, in: bookmarks)
     }
 }

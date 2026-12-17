@@ -89,9 +89,7 @@ public struct ArticleScreen: View {
     }
 
     private func toggleBookmark() {
-        let bookmarks = bookmarks
-        let title = article.title
-        CatCheckpoints.bookmarkTapped { bookmarks.toggle(title) }
+        CatCheckpoints.bookmarkTapped(article.title, in: bookmarks)
     }
 }
 

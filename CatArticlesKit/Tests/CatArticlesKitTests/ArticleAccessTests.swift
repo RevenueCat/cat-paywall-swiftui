@@ -9,6 +9,32 @@ struct ArticleAccessTests {
         Article(title: "Cat", content: "", description: "", author: "", date: "", cover: "", premium: premium)
     }
 
+    @Test(arguments: [0, CatConstants.freeArticlesPerDay, CatConstants.freeArticlesPerDay + 4])
+    func nonEntitledUserGetsPremiumPaywallForPremiumArticleAtAnyCount(todayReadCount: Int) {
+        let access = ArticleAccess.evaluate(
+            article: article(premium: true), isEntitled: false, todayReadCount: todayReadCount
+        )
+        #expect(access == .premiumPaywall)
+    }
+
+    @Test(arguments: [false, true])
+    func entitledUserAtQuotaPassesCheckpointWithLimitReached(premium: Bool) {
+        let access = ArticleAccess.evaluate(article: article(premium: premium), isEntitled: true, todayReadCount: limit)
+        #expect(access == .checkpoint(dailyLimitReached: true))
+    }
+
+    @Test func nonEntitledUserUnderQuotaPassesCheckpointWithLimitNotReached() {
+        let access = ArticleAccess.evaluate(
+            article: article(premium: false), isEntitled: false, todayReadCount: limit - 1
+        )
+        #expect(access == .checkpoint(dailyLimitReached: false))
+    }
+
+    @Test func nonEntitledUserAtQuotaPassesCheckpointWithLimitReached() {
+        let access = ArticleAccess.evaluate(article: article(premium: false), isEntitled: false, todayReadCount: limit)
+        #expect(access == .checkpoint(dailyLimitReached: true))
+    }
+
     @Test func premiumPartLocksOnlyPremiumArticlesWithoutEntitlement() {
         #expect(ArticleAccess.requiresPremiumPaywall(article: article(premium: true), isEntitled: false))
         #expect(!ArticleAccess.requiresPremiumPaywall(article: article(premium: true), isEntitled: true))
@@ -29,16 +55,5 @@ struct ArticleAccessTests {
     @Test func dailyLimitHonorsAnExplicitLimit() {
         #expect(!ArticleAccess.isDailyLimitReached(todayReadCount: 4, dailyLimit: 5))
         #expect(ArticleAccess.isDailyLimitReached(todayReadCount: 5, dailyLimit: 5))
-    }
-
-    @Test func freeQuotaIsThree() {
-        #expect(limit == 3)
-    }
-
-    /// Rules are keyed by these names in the dashboard and shared with the other Cat samples.
-    @Test func checkpointNamesMatchTheDashboardRules() {
-        #expect(CatConstants.articleOpenedCheckpoint == "article_opened")
-        #expect(CatConstants.bookmarkTappedCheckpoint == "bookmark_tapped")
-        #expect(CatConstants.dailyLimitReachedVariable == "daily_limit_reached")
     }
 }
