@@ -84,23 +84,21 @@ public struct HomeScreen: View {
     }
 
     private func open(_ article: Article) {
-        switch ArticleAccess.evaluate(
-            article: article,
-            isEntitled: entitlement.isPremium,
-            todayReadCount: readingTracker.todayReadCount
+        // Premium-only articles keep `premiumPaywall` and its exit offer: Flows served at a checkpoint have none.
+        if ArticleAccess.requiresPremiumPaywall(article: article, isEntitled: entitlement.isPremium) {
+            premiumArticle = article
+            return
+        }
+        let router = router
+        CatCheckpoints.articleOpened(
+            dailyLimitReached: ArticleAccess.isDailyLimitReached(todayReadCount: readingTracker.todayReadCount)
         ) {
-        case .open: router.push(.article(article))
-        case .premiumPaywall: premiumArticle = article
-        case .dailyLimitPaywall: router.push(.paywalls)
+            router.push(.article(article))
         }
     }
 
-    /// Bookmarking is a premium feature.
     private func toggleBookmark(_ article: Article) {
-        if entitlement.isPremium {
-            bookmarks.toggle(article.title)
-        } else {
-            router.push(.paywalls)
-        }
+        let bookmarks = bookmarks
+        CatCheckpoints.bookmarkTapped { bookmarks.toggle(article.title) }
     }
 }

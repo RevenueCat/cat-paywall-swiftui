@@ -9,46 +9,36 @@ struct ArticleAccessTests {
         Article(title: "Cat", content: "", description: "", author: "", date: "", cover: "", premium: premium)
     }
 
-    @Test func entitledUserOpensArticleAtQuota() {
-        let access = ArticleAccess.evaluate(article: article(premium: false), isEntitled: true, todayReadCount: limit)
-        #expect(access == .open)
-    }
-
-    @Test func nonEntitledUserGetsPremiumPaywallForPremiumArticle() {
-        let access = ArticleAccess.evaluate(article: article(premium: true), isEntitled: false, todayReadCount: 1)
-        #expect(access == .premiumPaywall)
-    }
-
-    @Test func nonEntitledUserAtQuotaGetsDailyLimitPaywall() {
-        let access = ArticleAccess.evaluate(article: article(premium: false), isEntitled: false, todayReadCount: limit)
-        #expect(access == .dailyLimitPaywall)
-    }
-
-    @Test func nonEntitledUserUnderQuotaOpensArticle() {
-        let access = ArticleAccess.evaluate(article: article(premium: false), isEntitled: false, todayReadCount: limit - 1)
-        #expect(access == .open)
-    }
-
-    @Test(arguments: [CatConstants.freeArticlesPerDay, CatConstants.freeArticlesPerDay + 4])
-    func entitledUserOpensPremiumArticleAtOrOverQuota(todayReadCount: Int) {
-        let access = ArticleAccess.evaluate(article: article(premium: true), isEntitled: true, todayReadCount: todayReadCount)
-        #expect(access == .open)
-    }
-
-    @Test func nonEntitledUserWithNoReadsGetsPremiumPaywallNotQuotaPaywall() {
-        let access = ArticleAccess.evaluate(article: article(premium: true), isEntitled: false, todayReadCount: 0)
-        #expect(access == .premiumPaywall)
-    }
-
-    @Test func premiumGateWinsOverSpentQuota() {
-        let access = ArticleAccess.evaluate(article: article(premium: true), isEntitled: false, todayReadCount: limit)
-        #expect(access == .premiumPaywall)
-    }
-
     @Test func premiumPartLocksOnlyPremiumArticlesWithoutEntitlement() {
         #expect(ArticleAccess.requiresPremiumPaywall(article: article(premium: true), isEntitled: false))
         #expect(!ArticleAccess.requiresPremiumPaywall(article: article(premium: true), isEntitled: true))
         #expect(!ArticleAccess.requiresPremiumPaywall(article: article(premium: false), isEntitled: false))
         #expect(!ArticleAccess.requiresPremiumPaywall(article: article(premium: false), isEntitled: true))
+    }
+
+    @Test func dailyLimitIsNotReachedBelowQuota() {
+        #expect(!ArticleAccess.isDailyLimitReached(todayReadCount: 0))
+        #expect(!ArticleAccess.isDailyLimitReached(todayReadCount: limit - 1))
+    }
+
+    @Test(arguments: [CatConstants.freeArticlesPerDay, CatConstants.freeArticlesPerDay + 4])
+    func dailyLimitIsReachedAtOrAboveQuota(todayReadCount: Int) {
+        #expect(ArticleAccess.isDailyLimitReached(todayReadCount: todayReadCount))
+    }
+
+    @Test func dailyLimitHonorsAnExplicitLimit() {
+        #expect(!ArticleAccess.isDailyLimitReached(todayReadCount: 4, dailyLimit: 5))
+        #expect(ArticleAccess.isDailyLimitReached(todayReadCount: 5, dailyLimit: 5))
+    }
+
+    @Test func freeQuotaIsThree() {
+        #expect(limit == 3)
+    }
+
+    /// Rules are keyed by these names in the dashboard and shared with the other Cat samples.
+    @Test func checkpointNamesMatchTheDashboardRules() {
+        #expect(CatConstants.articleOpenedCheckpoint == "article_opened")
+        #expect(CatConstants.bookmarkTappedCheckpoint == "bookmark_tapped")
+        #expect(CatConstants.dailyLimitReachedVariable == "daily_limit_reached")
     }
 }
